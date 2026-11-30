@@ -1,3 +1,4 @@
+import { maxImageInputs } from './image-input-limits';
 import { createHash } from 'node:crypto';
 import { ImageModelSetupDto } from './image-model-setup.dto';
 import {
@@ -470,13 +471,19 @@ export class AiOperationsCatalogService {
   }
 
   private serializeVariant<
-    T extends { creditCost: unknown; provider?: string; configJson?: unknown },
+    T extends {
+      creditCost: unknown;
+      provider?: string;
+      externalModel?: string;
+      configJson?: unknown;
+    },
   >(variant: T) {
     const provider =
       typeof variant.provider === 'string' ? variant.provider : '';
     return {
       ...variant,
       creditCost: formatCreditAmount(variant.creditCost as never),
+      maxInputImages: maxImageInputs(variant),
       supportsUserKey: isByokImageProvider(provider),
       inputSelection: inputSelection(variant.configJson),
     };

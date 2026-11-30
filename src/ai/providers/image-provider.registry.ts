@@ -11,6 +11,7 @@ import { XaiImageProvider } from './xai-image.provider';
 
 export interface ImageExecuteInput {
   image?: Express.Multer.File;
+  images?: Express.Multer.File[];
   prompt?: string;
   [key: string]: unknown;
 }
@@ -89,9 +90,13 @@ export class ReplicateImageProvider implements ImageProviderAdapter {
         message: 'REPLICATE_API_TOKEN is not configured',
       });
 
-    const imageDataUrl = input.image
-      ? `data:${input.image.mimetype};base64,${input.image.buffer.toString('base64')}`
-      : undefined;
+    const imageDataUrls = (
+      input.images?.length ? input.images : input.image ? [input.image] : []
+    ).map(
+      (image) =>
+        `data:${image.mimetype};base64,${image.buffer.toString('base64')}`,
+    );
+    const imageDataUrl = imageDataUrls[0];
 
     const config =
       variant.configJson && typeof variant.configJson === 'object'
@@ -119,7 +124,7 @@ export class ReplicateImageProvider implements ImageProviderAdapter {
           ? config.imageArray
           : modelDefaults.imageArray
       )
-        ? [imageDataUrl]
+        ? imageDataUrls
         : imageDataUrl;
     if (input.prompt) predictionInput[promptKey] = input.prompt;
 

@@ -1,3 +1,4 @@
+import { maxImageInputs } from './image-input-limits';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -106,6 +107,30 @@ export class AiOperationsExecuteService {
     credentialId?: string,
   ) {
     const variant = await this.catalog.resolveVariant(typeSlug, variantId);
+    const images = input.images?.length
+      ? input.images
+      : input.image
+        ? [input.image]
+        : [];
+    if (images.length > maxImageInputs(variant)) {
+      throw new BadRequestException('Too many input images for this model');
+    }
+    if (
+      images.reduce((size, image) => size + image.size, 0) >
+      4 * 1024 * 1024
+    ) {
+      throw new BadRequestException('Input images must total at most 4 MB');
+    }
+    if (
+      images.some(
+        (image) =>
+          !['image/png', 'image/jpeg', 'image/webp'].includes(image.mimetype),
+      )
+    ) {
+      throw new BadRequestException('Use PNG, JPEG or WebP input images');
+    }
+    if (images.length) input = { ...input, image: images[0], images };
+
     if (
       REPLICATE_PRESETS.some(
         (preset) => preset.model === variant.externalModel,

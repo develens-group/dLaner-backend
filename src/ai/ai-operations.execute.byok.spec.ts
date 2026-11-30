@@ -65,6 +65,46 @@ describe('AiOperationsExecuteService BYOK', () => {
     );
   });
 
+  it('rejects multiple references for a scalar model before charging or calling its provider', async () => {
+    catalog.resolveVariant.mockResolvedValue({
+      provider: 'replicate',
+      externalModel: 'men1scus/birefnet',
+      configJson: {},
+    });
+    const image = {
+      size: 3,
+      mimetype: 'image/png',
+      buffer: Buffer.from('abc'),
+    } as Express.Multer.File;
+    await expect(
+      service.execute(userId, 'remove-bg', undefined, {
+        image,
+        images: [image, image],
+      }),
+    ).rejects.toThrow('Too many input images');
+    expect(credits.reserveCredits).not.toHaveBeenCalled();
+    expect(adapterExecute).not.toHaveBeenCalled();
+  });
+
+  it('rejects oversized reference sets before reserving credits', async () => {
+    catalog.resolveVariant.mockResolvedValue({
+      provider: 'replicate',
+      externalModel: 'custom/array-model',
+      configJson: { imageArray: true },
+    });
+    const image = {
+      size: 3 * 1024 * 1024,
+      mimetype: 'image/png',
+      buffer: Buffer.from('abc'),
+    } as Express.Multer.File;
+    await expect(
+      service.execute(userId, 'edit-image', undefined, {
+        images: [image, image],
+      }),
+    ).rejects.toThrow('at most 4 MB');
+    expect(credits.reserveCredits).not.toHaveBeenCalled();
+  });
+
   it('reserves the exact server tariff for the selected quality', async () => {
     catalog.resolveVariant.mockResolvedValue({
       id: 'medium-tier',

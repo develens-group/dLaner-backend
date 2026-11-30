@@ -4,23 +4,16 @@ import {
   Get,
   Post,
   UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiConsumes,
-  ApiTags,
-} from '@nestjs/swagger';
+  FileFieldsInterceptor,
+  FileInterceptor,
+} from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import {
-  IsIn,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-} from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { memoryStorage } from 'multer';
 import { response } from '../common/api-response';
 import type { AccessPrincipal } from '../common/auth.types';
@@ -75,26 +68,38 @@ export class AiOperationsController {
             'Optional BYOK credential; skips platform credits when provider supports user keys',
         },
         image: { type: 'string', format: 'binary' },
+        images: { type: 'array', items: { type: 'string', format: 'binary' } },
       },
     },
   })
   @UseInterceptors(
-    FileInterceptor('image', {
-      storage: memoryStorage(),
-      limits: { fileSize: 10 * 1024 * 1024 },
-    }),
+    FileFieldsInterceptor(
+      [
+        { name: 'image', maxCount: 1 },
+        { name: 'images', maxCount: 3 },
+      ],
+      {
+        storage: memoryStorage(),
+        limits: { fileSize: 4 * 1024 * 1024, files: 4 },
+      },
+    ),
   )
   async execute(
     @CurrentUser() user: AccessPrincipal,
     @Body() dto: ExecuteOperationDto,
-    @UploadedFile() image?: Express.Multer.File,
+    @UploadedFiles()
+    files?: { image?: Express.Multer.File[]; images?: Express.Multer.File[] },
   ) {
     return response(
       await this.executeService.execute(
         user.userId,
         dto.type,
         dto.variantId,
-        { image, prompt: dto.prompt },
+        {
+          image: files?.image?.[0] ?? files?.images?.[0],
+          images: [...(files?.image ?? []), ...(files?.images ?? [])],
+          prompt: dto.prompt,
+        },
         dto.credentialId,
       ),
     );

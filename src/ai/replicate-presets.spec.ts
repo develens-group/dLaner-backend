@@ -130,6 +130,47 @@ describe('Replicate model request payloads', () => {
     },
   );
 
+  it('sends every reference in order using an admin-defined array field', async () => {
+    const request = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            status: 'succeeded',
+            output: 'https://example.com/out.png',
+          }),
+          { status: 200 },
+        ),
+      );
+    const provider = new ReplicateImageProvider({
+      get: () => 'test-token',
+    } as unknown as ConfigService);
+    const images = ['one', 'two'].map(
+      (value) =>
+        ({
+          mimetype: 'image/png',
+          buffer: Buffer.from(value),
+        }) as Express.Multer.File,
+    );
+    await provider.execute(
+      {
+        externalModel: 'custom/new-model',
+        configJson: {
+          imageArray: true,
+          input: { image: 'references' },
+          version: 'a'.repeat(64),
+        },
+      } as unknown as AiProviderVariant,
+      { image: images[0], images, prompt: 'combine' },
+    );
+    const body = JSON.parse(request.mock.calls[0][1]?.body as string);
+    expect(body.input.references).toEqual(
+      images.map(
+        (image) => `data:image/png;base64,${image.buffer.toString('base64')}`,
+      ),
+    );
+  });
+
   it('preserves versioned community model image payloads', async () => {
     const request = jest.spyOn(global, 'fetch').mockResolvedValue(
       new Response(
