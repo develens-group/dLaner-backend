@@ -190,7 +190,7 @@ export class McpAccountController {
     register(
       'list_lands',
       'lands:read',
-      'List this accountâ€™s saved lands with pagination. Does not include unsaved editor changes.',
+      'List this accountâ€™s saved lands with pagination. Does not include unsaved editor changes. When presenting results, show updatedAt with BOTH date and time (including minutes) and an explicit timezone. Use the user\'s known timezone; otherwise show UTC and label it UTC. Never invent a timezone or omit the time. Revision is the saved snapshot sequence number, including autosaves, not the number of manual edits. Revision 0 means no saved revision was returned; do not conclude that a land is empty without reading its canvas.',
       {
         page: z.number().int().min(1).default(1),
         limit: z.number().int().min(1).max(50).default(20),
