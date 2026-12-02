@@ -84,7 +84,7 @@ export class McpAccountController {
     ensureMcpAcceptHeader(req);
     const identity = auth.extra as Identity;
     const server = new McpServer(
-      { name: 'dlander-account', version: '1.0.0' },
+      { name: 'dLander', title: 'dLander', version: '1.0.0', websiteUrl: 'https://dlander.com/', description: 'Connect your dLander account to read and edit saved lands. Developed by dlander.' },
       {
         instructions:
           LAND_IMAGE_READ_INSTRUCTIONS +
