@@ -77,7 +77,9 @@ export class LandsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SaveLandDto,
   ) {
-    return response(await this.lands.save(user.userId, id, dto.canvas));
+    return response(
+      await this.lands.save(user.userId, id, dto.canvas, dto.expectedRevision),
+    );
   }
 
   @Get(':id/revisions')

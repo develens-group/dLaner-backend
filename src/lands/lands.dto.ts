@@ -47,6 +47,14 @@ export class UpdateLandDto {
 }
 
 export class SaveLandDto {
+  @ApiPropertyOptional({
+    minimum: 0,
+    description: 'Expected current revision; reject stale editor saves',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  expectedRevision?: number;
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
