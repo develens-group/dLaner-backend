@@ -1,3 +1,4 @@
+import { MCP_IDENTITY } from './mcp-identity';
 import {
   All,
   BadRequestException,
@@ -147,13 +148,10 @@ ${link ? `<a href="${escapeHtml(link)}">Setup guide</a>` : ''}</div>
     // The endpoint is public and stateless (no cookies, no credentials), so it
     // is intentionally callable from any web origin. Restricting origins here
     // blocked browser-based clients such as ChatGPT's connector setup.
-    const server = new McpServer(
-      { name: 'dLander', title: 'dLander', version: '1.0.0', websiteUrl: 'https://dlander.com/', description: 'Connect your dLander account to read and edit saved lands. Developed by dlander.' },
-      {
-        instructions:
-          'Create editable dLander designs. Read get_design_guide before designing; then call create_design, display its returned image preview in chat and retain the openUrl for later editing. Render a new preview after each revision. No API key or dLander login is needed. Links expire in 24 hours. create_design carries vector shapes and text only — for images, follow the guide’s IMAGE section and print the JSON for the /connect/ai paste box instead.',
-      },
-    );
+    const server = new McpServer(MCP_IDENTITY, {
+      instructions:
+        'Create editable dLander designs. Read get_design_guide before designing; then call create_design, display its returned image preview in chat and retain the openUrl for later editing. Render a new preview after each revision. No API key or dLander login is needed. Links expire in 24 hours. create_design carries vector shapes and text only — for images, follow the guide’s IMAGE section and print the JSON for the /connect/ai paste box instead.',
+    });
     server.registerResource('design-preview', PREVIEW_RESOURCE, {}, () => ({
       contents: [
         {
